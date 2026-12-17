@@ -1,0 +1,12 @@
+{
+  "name": "tribunal-dos-amigos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MVP individual de TAC: julgamentos informais com sessões sincronizadas.",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  }
+}
