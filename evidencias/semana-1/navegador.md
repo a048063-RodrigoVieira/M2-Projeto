@@ -1,6 +1,6 @@
 # Verificação manual no navegador — 17/12/2026
 
-Aplicação local: `http://127.0.0.1:3000`. Navegador integrado do Codex. Três separadores novos e independentes, representando participantes fictícios: Rodrigo (acusação), Miguel (defesa) e Ana (júri). Sala da demonstração: `E5VXKG`.
+Aplicação local: `http://127.0.0.1:3000`.Três separadores novos e independentes, representando participantes fictícios: Rodrigo (acusação), Miguel (defesa) e Ana (júri). Sala da demonstração: `E5VXKG`.
 
 ## Percurso observado
 
