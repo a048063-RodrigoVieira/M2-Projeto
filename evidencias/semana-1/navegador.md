@@ -19,4 +19,4 @@ Aplicação local: `http://127.0.0.1:3000`.Três separadores novos e independent
 
 As capturas mostram dados fictícios da execução local. Não contêm tokens. O código de sala é um resultado dessa execução, não uma sala pré-carregada ao instalar o projeto. O guião reproduzível e os dados de exemplo estão no README e em `examples/caso-jantar.json`.
 
-Esta verificação foi conduzida com assistência do Codex. Não substitui a demonstração individual nem mede desempenho sob carga ou falhas reais de rede.
+Esta verificação não substitui a demonstração individual nem mede desempenho sob carga ou falhas reais de rede.

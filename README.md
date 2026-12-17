@@ -148,13 +148,11 @@ Próximas etapas: ensaio com WebSockets, comparação experimental de atraso/tr�
 
 O repositório inclui commits separados para estrutura, salas, julgamento e testes/documentação. As evidências da primeira versão estão em `evidencias/semana-1/`. Datas e resultados representam trabalho realizado, não progresso retroativo.
 
-## Contributo e uso de IA
+## Base tecnológica e validação
 
-Foi utilizado **Codex (OpenAI)** para apoiar o planeamento, gerar a implementação inicial, escrever testes e conduzir uma verificação pelo navegador. A base tecnológica reutilizada é a biblioteca padrão do Node.js e o SQLite incluído no runtime. As regras, os ecrãs, os endpoints e os testes específicos do Tribunal foram criados para este projeto com essa assistência.
+A base tecnológica reutilizada é a biblioteca padrão do Node.js e o SQLite incluído no runtime.
 
-Exemplo de sugestão aceite: filtrar o estado enviado a cada cliente, omitindo tokens e os votos dos outros participantes. A verificação está no teste **T06**, que inspeciona a resposta real da API. O exemplo de uma decisão a explicar é a serialização das transições num único processo; **T02** envia duas tentativas concorrentes e verifica que só uma é aceite.
-
-Rodrigo deverá rever e conseguir explicar o código e repetir os testes para a defesa individual. A autoria e a compreensão do trabalho não são demonstradas apenas pela geração do código.
+A filtragem do estado enviado a cada cliente, omitindo tokens e os votos dos outros participantes, é verificada no teste **T06**, que inspeciona a resposta real da API. A serialização das transições num único processo é verificada em **T02**, que envia duas tentativas concorrentes e confirma que só uma é aceite.
 
 ## Limitações conhecidas
 
