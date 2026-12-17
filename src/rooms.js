@@ -22,7 +22,9 @@ export function snapshot(room, me) {
     code: room.code, phase: room.phase, revision: room.revision,
     hostId: room.hostId, createdAt: room.createdAt,
     participants: room.participants.map(p => ({ id: p.id, name: p.name, role: roleOf(room, p.id) })),
-    me: { id: me.id, role: roleOf(room, me.id) }
+    me: { id: me.id, role: roleOf(room, me.id), hasVoted: Object.hasOwn(room.votes, me.id), vote: room.votes[me.id] ?? null },
+    case: room.case, defense: room.defense, result: room.result,
+    voting: { received: Object.keys(room.votes).length, eligible: room.defendantId ? room.participants.length - 2 : 0 }
   };
 }
 export function createRoomService(store) {
@@ -36,7 +38,7 @@ export function createRoomService(store) {
       store.create(room);
       return { status: 201, body: { token: host.token, room: snapshot(room, host) } };
     }
-    const match = /^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join))?$/.exec(path);
+    const match = /^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join|case|defense|open-voting|vote|close-voting))?$/.exec(path);
     requireThat(match, 404, 'Recurso não encontrado.');
     const room = store.get(match[1]);
     requireThat(room, 404, 'Sala não encontrada. Confirma o código.');
@@ -53,6 +55,41 @@ export function createRoomService(store) {
     const me = room.participants.find(p => p.token === token);
     requireThat(me, 401, 'Sessão inválida. Entra novamente na sala.');
     if (method === 'GET' && !match[2]) return { status: 200, body: { room: snapshot(room, me) } };
-    throw new HttpError(404, 'Recurso não encontrado.');
+    requireThat(method === 'POST', 404, 'Recurso não encontrado.');
+    const action = match[2];
+    if (['case', 'open-voting', 'close-voting'].includes(action)) requireThat(me.id === room.hostId, 403, 'Só quem criou a sala pode realizar esta ação.');
+    if (action === 'case') {
+      requireThat(room.phase === 'lobby', 409, 'O caso já foi apresentado.');
+      requireThat(room.participants.length >= 3, 409, 'São necessárias pelo menos três pessoas.');
+      requireThat(room.participants.some(p => p.id === body.defendantId && p.id !== room.hostId), 400, 'Escolhe outro participante para a defesa.');
+      room.case = { title: text(body.title, 'Título', 100), description: text(body.description, 'Acusação', 2000), consequence: text(body.consequence, 'Consequência simbólica', 300) };
+      room.defendantId = body.defendantId;
+      room.phase = 'defense';
+    } else if (action === 'defense') {
+      requireThat(me.id === room.defendantId, 403, 'Só a pessoa escolhida para a defesa pode responder.');
+      requireThat(room.phase === 'defense', 409, 'A defesa não está aberta.');
+      room.defense = text(body.defense, 'Defesa', 2000);
+      room.phase = 'ready';
+    } else if (action === 'open-voting') {
+      requireThat(room.phase === 'ready', 409, 'A defesa tem de ser apresentada antes da votação.');
+      room.phase = 'voting';
+    } else if (action === 'vote') {
+      requireThat(roleOf(room, me.id) === 'juri', 403, 'Apenas os membros do júri podem votar.');
+      requireThat(room.phase === 'voting', 409, 'A votação não está aberta.');
+      requireThat(['guilty', 'innocent'].includes(body.choice), 400, 'Escolhe uma das duas opções de voto.');
+      requireThat(!Object.hasOwn(room.votes, me.id), 409, 'O teu voto já foi registado.');
+      room.votes[me.id] = body.choice;
+    } else if (action === 'close-voting') {
+      requireThat(room.phase === 'voting', 409, 'A votação não está aberta.');
+      const votes = Object.values(room.votes);
+      requireThat(votes.length > 0, 409, 'É necessário pelo menos um voto para encerrar.');
+      const guilty = votes.filter(v => v === 'guilty').length;
+      const innocent = votes.length - guilty;
+      room.result = { guilty, innocent, total: votes.length, eligible: room.participants.length - 2, outcome: guilty === innocent ? 'tie' : guilty > innocent ? 'guilty' : 'innocent' };
+      room.phase = 'closed';
+    } else throw new HttpError(404, 'Recurso não encontrado.');
+    room.revision++;
+    store.save(room);
+    return { status: 200, body: { room: snapshot(room, me) } };
   };
 }

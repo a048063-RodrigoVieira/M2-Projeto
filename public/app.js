@@ -34,14 +34,40 @@ function participants(r) {
   return `<aside class="card people"><p class="eyebrow">PRESENTES NA SALA</p><h2>Os intervenientes <span class="count">${r.participants.length}</span></h2><ul>${r.participants.map(p => `<li><span class="avatar">${escape(p.name[0].toUpperCase())}</span><div><strong>${escape(p.name)}${p.id === r.me.id ? ' <small>(tu)</small>' : ''}</strong><span>${labels[p.role]}</span></div></li>`).join('')}</ul><p class="small">O código dá acesso à sala. Partilha-o apenas com os participantes.</p></aside>`;
 }
 function stage(r) {
-  return `<section class="card stage"><p class="eyebrow">ANTES DE BATER O MARTELO</p><h2>À espera dos intervenientes.</h2><p>Precisamos de pelo menos três pessoas: acusação, defesa e um membro do júri.</p><div class="empty-state"><span aria-hidden="true">⚖</span><h3>A sala está aberta.</h3><p>Partilha o código <strong>${r.code}</strong> para os amigos entrarem.</p></div></section>`;
+  const host = r.me.id === r.hostId;
+  const phases = ['lobby', 'defense', 'ready', 'voting', 'closed'];
+  const phaseNames = ['Preparação', 'Defesa', 'Argumentos', 'Votação', 'Veredicto'];
+  const progress = `<ol class="steps" aria-label="Fases do julgamento">${phases.map((p, i) => `<li class="${i <= phases.indexOf(r.phase) ? 'active' : ''}" ${p === r.phase ? 'aria-current="step"' : ''}>${phaseNames[i]}</li>`).join('')}</ol>`;
+  let content;
+  if (r.phase === 'lobby') {
+    content = host ? `<p class="eyebrow">ANTES DE BATER O MARTELO</p><h2>Qual é o caso?</h2><p class="muted">Convida pelo menos duas pessoas. Escolhe quem se vai defender; as restantes formam o júri.</p><form id="case"><label for="case-title">Título do caso</label><input id="case-title" name="title" maxlength="100" placeholder="O jantar cancelado à última hora" required><label for="case-description">O que aconteceu?</label><textarea id="case-description" name="description" maxlength="2000" placeholder="Conta a tua versão dos acontecimentos…" required></textarea><label for="case-consequence">Consequência simbólica proposta</label><input id="case-consequence" name="consequence" maxlength="300" placeholder="Pagar a sobremesa no próximo jantar" required><label for="case-defendant">Quem se vai defender?</label><select id="case-defendant" name="defendantId" required><option value="">Escolher participante</option>${r.participants.filter(p => p.id !== r.hostId).map(p => `<option value="${p.id}">${escape(p.name)}</option>`).join('')}</select><p class="small">${r.participants.length < 3 ? 'Faltam participantes: são necessárias pelo menos três pessoas.' : 'Já há participantes suficientes. Ao apresentar o caso, as entradas ficam encerradas.'}</p><button class="primary" type="submit" ${r.participants.length < 3 ? 'disabled' : ''}>Apresentar acusação</button></form>` : `<p class="eyebrow">SALA DE ESPERA</p><h2>O julgamento está quase a começar.</h2><div class="empty-state"><span aria-hidden="true">⚖</span><h3>Estás no lugar certo.</h3><p>A acusação está a preparar o caso. O teu papel pode passar para defesa quando o caso for apresentado.</p></div>`;
+  } else {
+    const argumentsHtml = `<div class="argument"><span class="tag">ACUSAÇÃO</span><h2>${escape(r.case.title)}</h2><p class="prose">${escape(r.case.description)}</p><p class="consequence"><strong>Em discussão:</strong> ${escape(r.case.consequence)}</p></div>${r.defense ? `<div class="argument defense"><span class="tag">DEFESA</span><p class="prose">${escape(r.defense)}</p></div>` : ''}`;
+    let action;
+    if (r.phase === 'defense') action = r.me.role === 'defesa' ? `<form id="defense"><h3>Agora, a tua versão.</h3><label for="defense-text">O que tens a dizer em tua defesa?</label><textarea id="defense-text" name="defense" maxlength="2000" placeholder="O júri está a ouvir…" required></textarea><button type="submit" class="primary">Apresentar defesa</button></form>` : '<div class="status-panel"><h3>A defesa tem a palavra.</h3><p>Assim que a resposta chegar, todos poderão lê-la aqui.</p></div>';
+    if (r.phase === 'ready') action = `<div class="status-panel"><h3>Os dois lados foram ouvidos.</h3><p>O júri vai decidir se a acusação tem razão. Os votos só serão apresentados de forma agregada no fim.</p>${host ? '<form id="open-voting"><button type="submit" class="primary">Abrir votação</button></form>' : '<p>Aguarda que a acusação abra a votação.</p>'}</div>`;
+    if (r.phase === 'voting') {
+      const vote = r.me.role === 'juri' ? r.me.hasVoted ? '<div class="confirmed"><strong>O teu voto foi registado.</strong><p>Aguarda pelo encerramento da votação.</p></div>' : '<form id="vote"><h3>De que lado está a razão?</h3><label class="vote-option"><input id="vote-guilty" type="radio" name="choice" value="guilty" required><span>A acusação tem razão</span></label><label class="vote-option"><input id="vote-innocent" type="radio" name="choice" value="innocent" required><span>A defesa tem razão</span></label><p class="small">O voto é definitivo e fica oculto dos outros participantes.</p><button type="submit" class="primary">Registar o meu voto</button></form>' : '<p>Como fazes parte da acusação ou da defesa, não participas na votação.</p>';
+      action = `<div class="status-panel"><div class="voting-heading"><h3>O júri está a decidir.</h3><span class="vote-count">${r.voting.received} / ${r.voting.eligible} votos</span></div>${vote}${host ? `<form id="close-voting"><p class="small">Podes encerrar com os votos recebidos. ${r.voting.received < r.voting.eligible ? 'Ainda há membros do júri por votar.' : 'Todos os membros do júri votaram.'}</p><button type="submit" class="secondary" ${r.voting.received === 0 ? 'disabled' : ''}>Encerrar votação e revelar veredicto</button></form>` : ''}</div>`;
+    }
+    if (r.phase === 'closed') {
+      const verdict = { guilty: 'A acusação convenceu o júri.', innocent: 'A defesa convenceu o júri.', tie: 'O júri ficou dividido.' }[r.result.outcome];
+      action = `<section class="verdict"><p class="eyebrow">O JÚRI DECIDIU</p><h2>${verdict}</h2><p>${r.result.outcome === 'tie' ? 'Houve empate. Não há decisão sobre a consequência proposta.' : r.result.outcome === 'guilty' ? `Consequência simbólica aprovada: ${escape(r.case.consequence)}.` : 'A consequência simbólica proposta não foi aprovada.'}</p><div class="results"><div><strong>${r.result.guilty}</strong><span>Pela acusação</span></div><div><strong>${r.result.innocent}</strong><span>Pela defesa</span></div></div><p class="small">${r.result.total} de ${r.result.eligible} membros do júri votaram. Julgamento encerrado.</p></section>`;
+    }
+    content = argumentsHtml + action;
+  }
+  return `<section class="card stage">${progress}${content}</section>`;
 }
 function update(next) {
   if (room && next.revision <= room.revision) return;
-  const drafts = new Map([...app.querySelectorAll('input,textarea,select')].map(e => [e.id, e.value]));
+  const drafts = new Map([...app.querySelectorAll('input,textarea,select')].filter(e => e.id).map(e => [e.id, { value: e.value, checked: e.checked }]));
+  const focused = document.activeElement?.id;
+  const selection = document.activeElement?.selectionStart;
   room = next;
   app.innerHTML = `<div class="room-heading"><div><p class="eyebrow">TRIBUNAL EM SESSÃO</p><h1>A sala dos pequenos dramas.</h1><p>O teu papel: <strong>${labels[room.me.role]}</strong></p></div><div class="room-code"><span>CÓDIGO DA SALA</span><strong>${room.code}</strong><button type="button" class="text-button" data-action="copy">Copiar convite</button></div></div><div class="session-meta"><span id="connection">Ligação ativa · atualização a cada segundo</span><button type="button" class="text-button" data-action="leave">Sair neste separador</button></div><div class="room-grid">${stage(room)}${participants(room)}</div>`;
-  for (const [id, value] of drafts) { const field = document.getElementById(id); if (field) field.value = value; }
+  for (const [id, draft] of drafts) { const field = document.getElementById(id); if (field) { field.value = draft.value; if (field.type === 'radio') field.checked = draft.checked; } }
+  const field = focused && document.getElementById(focused);
+  if (field) { field.focus({ preventScroll: true }); if (typeof selection === 'number' && ['INPUT', 'TEXTAREA'].includes(field.tagName)) field.setSelectionRange(selection, selection); }
 }
 app.addEventListener('submit', async event => {
   event.preventDefault();
@@ -55,6 +81,11 @@ app.addEventListener('submit', async event => {
   try {
     if (form.id === 'create') remember(await request('/api/rooms', { name: data.name }));
     else if (form.id === 'join') remember(await request(`/api/rooms/${data.code.trim().toUpperCase()}/join`, { name: data.name }));
+    else {
+      const actions = { case: 'case', defense: 'defense', 'open-voting': 'open-voting', vote: 'vote', 'close-voting': 'close-voting' };
+      const result = await request(`/api/rooms/${session.code}/${actions[form.id]}`, data);
+      update(result.room);
+    }
   } catch (error) { message(error.status ? error.message : 'Sem ligação ao servidor. Verifica a ligação e tenta novamente.'); }
   finally { busy = false; button.disabled = false; }
 });
