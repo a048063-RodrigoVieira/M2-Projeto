@@ -1,0 +1,9 @@
+{
+  "participantes": { "acusacao": "Rodrigo", "defesa": "Miguel", "juri": ["Ana"] },
+  "titulo": "O jantar cancelado à última hora",
+  "acusacao": "O Miguel cancelou o jantar cinco minutos antes e deixou os amigos à espera.",
+  "consequencia": "Pagar a sobremesa no próximo jantar",
+  "defesa": "Tive um imprevisto, mas podia ter avisado os amigos mais cedo.",
+  "voto": "A acusação tem razão",
+  "resultadoEsperado": { "pelaAcusacao": 1, "pelaDefesa": 0, "veredicto": "A acusação convenceu o júri." }
+}

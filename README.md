@@ -8,7 +8,56 @@ Aplicação web para organizar julgamentos informais entre amigos, desenvolvida 
 
 ## Estado do projeto
 
-Fase de planeamento. Este repositório contém a descrição inicial e os primeiros passos de desenvolvimento. Ainda não existe uma aplicação executável, nem foram realizados testes de desempenho ou de recuperação de falhas.
+**Semana 1 implementada:** existe uma aplicação local com criação de salas, entrada por código, acusação, defesa, votação e veredicto, sincronizada por polling HTTP a cada segundo. Inclui testes de integração e evidências da demonstração em três separadores.
+
+A comparação experimental com WebSockets, os ensaios de desempenho e a nota técnica em LaTeX continuam por fazer. Esta é uma versão de demonstração local, não uma aplicação publicada em produção.
+
+## Instalação e execução
+
+Pré-requisito: **Node.js 22.13 ou superior**, com suporte a `node:sqlite`. Ambiente efetivamente testado: **Node.js 25.3.0 em Windows**. Algumas versões do Node apresentam um aviso de funcionalidade experimental para SQLite; o aviso não impede a execução. Não há dependências npm externas nem APIs pagas.
+
+```sh
+git clone https://github.com/a048063-RodrigoVieira/M2-Projeto.git
+cd M2-Projeto
+npm start
+```
+
+Abrir **http://127.0.0.1:3000**. No PowerShell, se a política bloquear `npm.ps1`, usar `npm.cmd start`. Para desenvolvimento com reinício automático do servidor: `npm run dev`. Para parar: `Ctrl+C`.
+
+O ficheiro SQLite é criado automaticamente em `data/tribunal.sqlite` e fica excluído do Git. Não é necessário carregar uma base de dados inicial: criar uma sala na interface e preencher os dados de exemplo descritos abaixo.
+
+Variáveis opcionais: `PORT` (predefinição `3000`), `HOST` (`127.0.0.1`) e `DATABASE_PATH` (caminho do SQLite). No PowerShell, para outra porta, executar `$env:PORT='3001'` antes de `npm.cmd start`. A configuração predefinida aceita apenas ligações do próprio computador.
+
+## Demonstração reproduzível
+
+Usar **três separadores novos**, navegando diretamente para a aplicação; não duplicar o separador de uma sessão já iniciada. A identidade é guardada por separador em `sessionStorage`.
+
+1. No primeiro separador, criar um tribunal com o nome **Rodrigo**. Anotar o código gerado.
+2. Nos outros dois, entrar com esse código e os nomes **Miguel** e **Ana**.
+3. Como Rodrigo, preencher o título «O jantar cancelado à última hora», a acusação «O Miguel cancelou o jantar cinco minutos antes e deixou os amigos à espera.» e a consequência «Pagar a sobremesa no próximo jantar». Escolher **Miguel** para defesa e apresentar a acusação.
+4. Como Miguel, escrever «Tive um imprevisto, mas podia ter avisado os amigos mais cedo.» e apresentar a defesa.
+5. Como Rodrigo, abrir a votação.
+6. Como Ana, escolher «A acusação tem razão» e registar o voto.
+7. Como Rodrigo, encerrar a votação. Confirmar nos três separadores o veredicto com **1 voto pela acusação e 0 pela defesa**.
+
+Dados fictícios também disponíveis em [examples/caso-jantar.json](examples/caso-jantar.json), para transcrição nos formulários. O JSON é um guião, não um importador automático. Um novo julgamento exige uma nova sala.
+
+## Testes e evidências
+
+```sh
+npm test
+npm run test:record
+```
+
+O primeiro comando executa os testes de integração HTTP com SQLite em bases isoladas; não altera as salas da demonstração. O segundo repete os testes e gera o TAP, o resumo e o manifesto SHA-256 dos ficheiros ensaiados. No PowerShell pode usar-se `npm.cmd` em vez de `npm`.
+
+- [Resumo e tabela dos testes](evidencias/semana-1/testes.md).
+- [Saída integral TAP](evidencias/semana-1/resultados.tap).
+- [Manifesto do ambiente e dos ficheiros testados](evidencias/semana-1/manifesto.json).
+- [Verificação manual e capturas do navegador](evidencias/semana-1/navegador.md).
+- [Arquitetura, estados, dados e limitações](docs/arquitetura.md).
+
+Os testes cobrem o percurso completo, concorrência de votos da mesma sessão, permissões, votos tardios, empate, validação, reserva dos votos e recuperação de uma sala em preparação após reinício do servidor. Não medem ainda latência comparativa nem tráfego sob carga.
 
 ## Ideia e problema
 
@@ -18,7 +67,7 @@ Por exemplo: «O Miguel cancelou o jantar cinco minutos antes. Deve pagar a sobr
 
 A solução destina-se a grupos de amigos e colegas de casa. Os casos serão privados e as consequências propostas serão simbólicas. Não está prevista monetização nesta fase.
 
-## Percurso previsto do utilizador
+## Percurso implementado do utilizador
 
 1. Um participante cria uma sala privada e recebe um código de entrada.
 2. Partilha o código com os restantes participantes, que entram com um nome.
@@ -38,9 +87,9 @@ flowchart LR
     F --> G[Mostrar veredicto]
 ```
 
-Este diagrama representa o funcionamento planeado, não funcionalidades já implementadas.
+Este percurso foi implementado. O diagrama dos componentes e das fases efetivas está em [docs/arquitetura.md](docs/arquitetura.md).
 
-## Funcionalidades previstas para o protótipo
+## Funcionalidades da primeira versão
 
 - Criação de salas privadas e entrada através de código.
 - Identificação dos participantes dentro da sessão e atribuição de papéis.
@@ -74,29 +123,46 @@ As duas versões deverão usar as mesmas regras de sessão e votação. Os votos
 
 Serão realizados ensaios repetidos com o mesmo guião de ações, diferentes números de participantes e interrupções de ligação simuladas. O intervalo de polling e as condições de cada ensaio serão registados para tornar a comparação reproduzível. Os resultados serão limitados ao ambiente e à carga efetivamente testados.
 
-## Tecnologias propostas
+## Tecnologias utilizadas
 
 - **Interface:** HTML, CSS e JavaScript.
-- **Servidor:** Node.js, com comunicação HTTP e WebSocket.
+- **Servidor:** Node.js, com comunicação HTTP e polling. WebSockets ainda não implementados.
 - **Persistência:** SQLite para salas, participantes e votos.
 - **Ambiente inicial:** execução local e vários navegadores ou janelas para simular participantes.
 
-As bibliotecas concretas serão selecionadas na fase de implementação. Não são necessárias APIs pagas. Caso a ligação WebSocket falhe, prevê-se permitir a atualização por polling, identificando nos registos o modo utilizado.
+São utilizados os módulos nativos `node:http`, `node:sqlite` e `node:test`. O código da aplicação não depende de frameworks externos. A fase seguinte avaliará WebSockets e o eventual fallback para polling.
 
-## Primeiro passo de desenvolvimento
+## Progresso da semana 1
 
-Antes de implementar o julgamento completo:
+- [x] Implementar os ecrãs de criação e entrada numa sala.
+- [x] Definir os dados e as regras no servidor.
+- [x] Preparar a estrutura e a persistência SQLite.
+- [x] Criar uma sala e permitir a entrada de outros participantes por código.
+- [x] Completar acusação, defesa, votação e veredicto.
+- [x] Verificar o percurso em três separadores e guardar capturas.
+- [x] Executar testes reproduzíveis e guardar os resultados.
 
-- [ ] Esboçar os ecrãs de criação e entrada numa sala.
-- [ ] Definir os dados mínimos de uma sala e de um participante.
-- [ ] Preparar a estrutura inicial da aplicação.
-- [ ] Implementar a criação de uma sala e a entrada de um segundo participante por código.
-- [ ] Verificar esse fluxo em duas janelas de navegador e guardar o commit e uma captura ou gravação.
-
-A votação, o veredicto, a recuperação da ligação e a comparação de desempenho serão etapas posteriores.
+Próximas etapas: ensaio com WebSockets, comparação experimental de atraso/tráfego, alargamento dos testes de falha e elaboração da nota técnica de 2–3 páginas em LaTeX.
 
 ## Evidências e portfólio
 
-Este README e o seu diagrama constituem a documentação inicial de planeamento. As futuras evidências incluirão commits de implementação, capturas ou gravações da aplicação e registos dos testes, com condições, medições e resultados.
+O repositório inclui commits separados para estrutura, salas, julgamento e testes/documentação. As evidências da primeira versão estão em `evidencias/semana-1/`. Datas e resultados representam trabalho realizado, não progresso retroativo.
 
-Ainda não existem instruções de instalação ou execução: serão acrescentadas quando existir uma primeira versão funcional.
+## Contributo e uso de IA
+
+Foi utilizado **Codex (OpenAI)** para apoiar o planeamento, gerar a implementação inicial, escrever testes e conduzir uma verificação pelo navegador. A base tecnológica reutilizada é a biblioteca padrão do Node.js e o SQLite incluído no runtime. As regras, os ecrãs, os endpoints e os testes específicos do Tribunal foram criados para este projeto com essa assistência.
+
+Exemplo de sugestão aceite: filtrar o estado enviado a cada cliente, omitindo tokens e os votos dos outros participantes. A verificação está no teste **T06**, que inspeciona a resposta real da API. O exemplo de uma decisão a explicar é a serialização das transições num único processo; **T02** envia duas tentativas concorrentes e verifica que só uma é aceite.
+
+Rodrigo deverá rever e conseguir explicar o código e repetir os testes para a defesa individual. A autoria e a compreensão do trabalho não são demonstradas apenas pela geração do código.
+
+## Limitações conhecidas
+
+- Demonstração local num único processo; sem implantação pública, recuperação de contas ou proteção contra entradas abusivas.
+- O código da sala permite entrar apenas antes do início. Não há verificação da identidade real; uma pessoa pode criar várias sessões com nomes diferentes.
+- «Sair neste separador», fechar o separador ou limpar o armazenamento perde o token dessa sessão. Recarregar a página mantém-no. Não existe ainda remoção de participantes nem transferência do papel de acusação.
+- Os nomes da lista representam inscrições na sala, não presença online em tempo real.
+- O encerramento pode ocorrer com votos em falta, desde que haja pelo menos um; a interface avisa e o resultado mostra o total efetivo.
+- A recuperação após consultas falhadas está implementada, mas falhas reais de rede no navegador ainda não foram ensaiadas. O teste de reinício cobre uma sala em preparação.
+- A reserva dos votos é perante os outros participantes, não perante quem administra a base de dados.
+- Sem comparação experimental com WebSockets, testes de carga, relatório final ou defesa concluídos.

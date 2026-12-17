@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-12-17T19:18:31.320Z",
+  "timezone": "Europe/Lisbon",
+  "node": "v25.3.0",
+  "platform": "win32",
+  "architecture": "x64",
+  "command": "node --test --test-reporter=tap test/http.test.js",
+  "exitCode": 0,
+  "files": {
+    "server.js": "61c0f96671a34cc4058746b8b741cbc54f775b45006b4f7e3da4a9af6406aa23",
+    "src/store.js": "80b07be0aa6d6f75cb6fa7934b06261c76c8613811032a6d874daafac4ed4cc8",
+    "src/rooms.js": "b3858f533622bfe5360a3c3428c3240bcf9babdb0bd27c00ab5e13210286d853",
+    "public/app.js": "46f4dca1a587a1f17d6a08fe65512c3041f88a2fcd47f78fbc9ab7b82026608f",
+    "public/index.html": "e429bb1d4430f39380e82ac3b5d38129c2d2756ee43fb4771f7161549aab5c03",
+    "public/style.css": "368a82a6705b25a3f412ff7ea29dc843630ced619de065e3f9011f79c3e4a932",
+    "test/http.test.js": "edef36b61077f0da26bc0463f5d4782722368fa803932f19941b8175fd1b85e7",
+    "scripts/record-tests.js": "40dc750b8079ba58e8555a886f3e4219d1fb0392595e5b2ee986ce1ed09a73ea",
+    "package.json": "4a64547eb8af2501fafbbce0869134ad65e58a844bc717a9b95ba7a4ecc4e161"
+  }
+}
