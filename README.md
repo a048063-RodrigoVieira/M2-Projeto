@@ -2,7 +2,8 @@
 
 Aplicação web para organizar julgamentos informais entre amigos, desenvolvida no âmbito do projeto M2 de **Tópicos Avançados de Computação**.
 
-**Autor:** Rodrigo Vieira · a048063  
+**Autor:** Rodrigo Vieira · a048063
+
 **Entrega prevista:** 30 de dezembro de 2026
 
 ## Estado do projeto
