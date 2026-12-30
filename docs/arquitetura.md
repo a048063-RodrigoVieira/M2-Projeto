@@ -1,4 +1,4 @@
-# Arquitetura da primeira versão
+# Arquitetura do Tribunal dos Amigos
 
 Área de TAC: **Redes**, através da comunicação cliente-servidor, sincronização por polling HTTP e tratamento do estado partilhado.
 
@@ -52,6 +52,8 @@ Leitura, validação e escrita de cada transição não têm `await`: executam-s
 
 O SQLite conserva os dados após reinício. O ficheiro fica em `data/`, excluído do Git. O servidor não regista tokens na saída da consola.
 
-## Decisão provisória
+## Decisão de sincronização
 
-Implementou-se polling para obter primeiro um percurso verificável. WebSockets e a comparação experimental de atraso e tráfego são trabalho posterior. Não existem ainda resultados que demonstrem superioridade de uma abordagem.
+O jogo mantém a consulta HTTP a cada segundo. Uma nova consulta recupera o estado atual após uma interrupção sem exigir a gestão de uma ligação persistente. O custo é continuar a consultar mesmo quando a sala não muda.
+
+No [ensaio local](../evidencias/rede.json), os dois clientes receberam oito alterações. O WebSocket teve menor atraso médio (0,53 ms contra 518,89 ms) e recebeu menos bytes de JSON (4 328 contra 7 574). O ensaio usa dados sintéticos e exclui cabeçalhos e pedidos. O WebSocket foi usado apenas nesta comparação.

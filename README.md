@@ -34,13 +34,21 @@ Usar **três separadores novos**, navegando diretamente para a aplicação; não
 
 1. No primeiro separador, criar um tribunal com o nome **Rodrigo**. Anotar o código gerado.
 2. Nos outros dois, entrar com esse código e os nomes **Miguel** e **Ana**.
-3. Como Rodrigo, preencher o título «O jantar cancelado à última hora», a acusação «O Miguel cancelou o jantar cinco minutos antes e deixou os amigos à espera.» e a consequência «Pagar a sobremesa no próximo jantar». Escolher **Miguel** para defesa e apresentar a acusação.
-4. Como Miguel, escrever «Tive um imprevisto, mas podia ter avisado os amigos mais cedo.» e apresentar a defesa.
-5. Como Rodrigo, abrir a votação.
-6. Como Ana, escolher «A acusação tem razão» e registar o voto.
-7. Como Rodrigo, encerrar a votação. Confirmar nos três separadores o veredicto com **1 voto pela acusação e 0 pela defesa**.
+3. Como Rodrigo, preencher o título «O jantar cancelado à última hora», a acusação «O Miguel cancelou o jantar cinco minutos antes e deixou os amigos à espera.» e a consequência «Pagar a sobremesa no próximo jantar». Escolher **Miguel** para defesa e clicar em «Levar a tribunal».
+4. Como Miguel, escrever «Tive um imprevisto, mas podia ter avisado os amigos mais cedo.» e clicar em «Tenho uma explicação!».
+5. Como Rodrigo, clicar em «Que a malta decida!» para abrir a votação.
+6. Como Ana, escolher «Culpado» e clicar em «Confirmar o meu voto».
+7. Como Rodrigo, clicar em «Bater o martelo» para encerrar a votação. Confirmar nos três separadores o veredicto com **1 voto pela acusação e 0 pela defesa**.
 
 Dados fictícios também disponíveis em [examples/caso-jantar.json](examples/caso-jantar.json), para transcrição nos formulários. O JSON é um guião, não um importador automático. Um novo julgamento exige uma nova sala.
+
+## Interface final
+
+O código da sala identifica o processo. A lista «Os Envolvidos» mostra os papéis e o carimbo indica a fase do julgamento. A sala aceita convites até à apresentação da acusação.
+
+Capturas de sessões de teste com dados fictícios, incluindo a defesa numa janela de 375 px de largura.
+
+[Início](evidencias/interface-final/inicio.png) · [Sala](evidencias/interface-final/sala.png) · [Defesa](evidencias/interface-final/defesa.png) · [Culpado](evidencias/interface-final/culpado.png) · [Inocente](evidencias/interface-final/inocente.png) · [Empate](evidencias/interface-final/empate.png)
 
 ## Testes e evidências
 
