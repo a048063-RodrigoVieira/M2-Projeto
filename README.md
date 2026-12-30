@@ -46,9 +46,17 @@ Dados fictícios também disponíveis em [examples/caso-jantar.json](examples/ca
 
 O código da sala identifica o processo. A lista «Os Envolvidos» mostra os papéis e o carimbo indica a fase do julgamento. A sala aceita convites até à apresentação da acusação.
 
-Capturas de sessões de teste com dados fictícios, incluindo a defesa numa janela de 375 px de largura.
+Capturas de julgamentos com dados fictícios em duas larguras de ecrã. A versão móvel foi simulada no navegador.
 
-[Início](evidencias/interface-final/inicio.png) · [Sala](evidencias/interface-final/sala.png) · [Defesa](evidencias/interface-final/defesa.png) · [Culpado](evidencias/interface-final/culpado.png) · [Inocente](evidencias/interface-final/inocente.png) · [Empate](evidencias/interface-final/empate.png)
+| Ecrã | Computador (1320 px) | Telemóvel (375 px) |
+| --- | --- | --- |
+| Início | [Ver no computador](evidencias\interface-final/inicio.png) | [Ver no telemóvel](evidencias\interface-final/mobile/inicio.png) |
+| Sala | [Ver no computador](evidencias\interface-final/sala.png) | [Ver no telemóvel](evidencias\interface-final/mobile/sala.png) |
+| Defesa | [Ver no computador](evidencias\interface-final/defesa.png) | [Ver no telemóvel](evidencias\interface-final/mobile/defesa.png) |
+| Votação | [Ver no computador](evidencias\interface-final/votacao.png) | [Ver no telemóvel](evidencias\interface-final/mobile/votacao.png) |
+| Culpado | [Ver no computador](evidencias\interface-final/culpado.png) | [Ver no telemóvel](evidencias\interface-final/mobile/culpado.png) |
+| Inocente | [Ver no computador](evidencias\interface-final/inocente.png) | [Ver no telemóvel](evidencias\interface-final/mobile/inocente.png) |
+| Empate | [Ver no computador](evidencias\interface-final/empate.png) | [Ver no telemóvel](evidencias\interface-final/mobile/empate.png) |
 
 ## Testes e evidências
 
