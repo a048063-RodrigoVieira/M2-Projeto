@@ -1,0 +1,72 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[portuguese]{babel}
+\input{preambulo}
+\hypersetup{pdftitle={Tribunal dos Amigos | TAC M2},pdflang={pt-PT}}
+\begin{document}
+\cabecalho{TAC -- M2 -- Redes de Computadores}{Tribunal dos Amigos}
+{Rodrigo Vieira -- a048063 -- 2026/2027}
+\section{Problema e público-alvo}
+O Miguel cancelou o jantar cinco minutos antes da hora. Deve pagar a sobremesa no próximo encontro? Num grupo de amigos que queira transformar este episódio num jogo, basta alguém lançar uma sondagem para surgir um problema de ordem. Os primeiros votos podem chegar antes de o Miguel ter contado a sua versão.
+
+Neste cenário hipotético, quem organiza o jogo tem de explicar as regras, distinguir os jurados das partes e conferir o resultado. O objetivo é permitir que três a vinte participantes joguem numa sala temporária, sem criar contas. O protótipo destina-se a situações fictícias ou consensuais, sem finalidade comercial.
+\section{Proposta de valor}
+O anfitrião cria a sala e partilha um código. Escolhe o acusado e propõe uma consequência. Só o acusado pode apresentar a defesa. A partir desse momento o anfitrião pode abrir a votação aos restantes participantes. O servidor aceita um voto por jurado e só revela a distribuição dos votos no fim.
+
+\textbf{Como avaliar a melhoria?} Na organização manual, cabe ao moderador conferir quem votou. Aqui a medida é o número de votos contabilizados quando um jurado envia duas escolhas em simultâneo. O teste T02 registou um único voto. Na demonstração, os três participantes viram o mesmo resultado. Estes dados confirmam as regras do jogo. A poupança de tempo para o moderador exigiria um estudo com utilizadores.
+\section{Soluções existentes}
+\href{https://strawpoll.com/}{\textbf{StrawPoll}} permite criar uma sondagem e partilhá-la por ligação. Resolve a contagem de escolhas. No exemplo do jantar, o organizador teria de coordenar a defesa antes de distribuir a ligação.
+
+\href{https://www.mentimeter.com/features/live-polling}{\textbf{Mentimeter}} permite recolher respostas em direto numa apresentação. O apresentador pode orientar a discussão. No Tribunal, o próprio servidor verifica se foi a pessoa designada a apresentar a defesa e exclui ambas as partes do júri.
+
+\smallskip
+{\small\color{azul}Fontes ligadas nos nomes dos produtos. Cenário de teste em \texttt{examples/caso-jantar.json}.}
+\newpage
+\section{Arquitetura e decisão técnica}
+Cada separador guarda a sua credencial em \texttt{sessionStorage}. Os pedidos de alteração seguem por HTTP POST. O servidor valida a sessão, o papel e a fase antes de atualizar a sala. Cada consulta devolve uma vista do estado adequada ao participante. O cliente ignora revisões antigas para evitar que uma resposta atrasada faça recuar o ecrã.
+\begin{center}
+\small\color{azul}
+\fbox{Anfitrião / Defesa / Júri}
+$\longleftrightarrow$ \fbox{Node.js} $\longleftrightarrow$ \fbox{SQLite}\\[4pt]
+\textit{Cliente envia ação e recebe estado por HTTP. O servidor lê e grava a sala em JSON.}
+\end{center}
+A leitura, a validação e a escrita de um voto decorrem no mesmo processo, sem espera assíncrona entre elas. Um segundo pedido encontra o voto já guardado. Esta garantia teria de ser revista com vários processos a escrever na mesma base de dados.
+
+\subsection*{Consultar a cada segundo ou receber cada alteração?}
+O ensaio em \texttt{scripts/rede.js} isolou a distribuição de estado. No mesmo processo Node.js, dois clientes locais observaram oito alterações em 13 segundos. Um consultou o servidor de segundo a segundo, incluindo o instante inicial. O outro recebeu uma mensagem WebSocket por alteração. Cada mensagem continha o mesmo formato de JSON de 541 bytes. O relógio monotónico mediu o intervalo entre a alteração e a sua leitura pelo cliente.
+
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Transporte & Atraso médio & Respostas ou envios & Bytes de JSON\\
+\midrule
+HTTP periódico & 518,89 ms & 14 & 7\,574\\
+WebSocket & 0,53 ms & 8 & 4\,328\\
+\bottomrule
+\end{tabularx}
+
+Ambos observaram as oito revisões por ordem. O WebSocket transmitiu menos 3\,246 bytes de conteúdo porque evitou seis respostas repetidas. O cálculo exclui pedidos, cabeçalhos, abertura da ligação e enquadramento das mensagens. Uma única execução local com dados sintéticos não prevê o atraso na Internet nem o custo de uma sala cheia.
+
+\textbf{Decisão.} Mantém-se o polling de um segundo para esta demonstração. As fases dependem de leitura e escrita humanas e a consulta seguinte recupera o estado atual após uma interrupção. O custo é continuar a consultar mesmo quando ninguém atua. Numa versão com muitas salas inativas, a redução de mensagens justificaria ensaiar WebSockets com reconexão e recuperação de revisões.
+\newpage
+\section{Testes e evidências}
+O conjunto de integração envia pedidos HTTP ao servidor com bases SQLite de teste. Os dez testes passaram em Windows com Node.js 25.3.0. A tabela destaca quatro situações que afetam a confiança no resultado.
+
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}
+\toprule
+Caso & Esperado & Observado & Evidência\\
+\midrule
+Normal & Veredicto comum após a defesa e o voto. & Os três papéis viram o mesmo resultado. & T01 e captura 03 do navegador.\\
+Falha & Rejeitar um segundo voto simultâneo. & Um HTTP 200, um 409 e um voto contado. & T02, pedidos concorrentes.\\
+Limite & Tratar a igualdade sem escolher vencedor. & O empate ficou sem decisão. & T05, divisão dos votos.\\
+Recuperação & Retomar a sala após reinício. & A sessão voltou a aceder à sala em espera. & T09, mesmo ficheiro SQLite.\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Reprodução}
+Na raiz do projeto, executar \texttt{npm test} para verificar as regras e \texttt{npm start} para abrir a aplicação em \url{http://127.0.0.1:3000}. Seguir o guião do README em três separadores independentes. As capturas e o registo TAP encontram-se em \texttt{evidencias/semana-1/}.
+
+Para repetir o ensaio, executar \texttt{npm ci} e depois \texttt{node scripts/rede.js}. Comparar os tempos individuais e os totais com \texttt{evidencias/rede.json}. Os tempos variam com o escalonamento do sistema. O ensaio verifica automaticamente se as oito revisões chegam por ordem.
+\section{Contributo próprio e uso de IA}
+Rodrigo escolheu o tema, criou o repositório e dividiu o trabalho em etapas, dando prioridade ao percurso completo e à sua validação. As regras do julgamento, a interface e os testes são específicos deste projeto. Foram reutilizados os módulos HTTP, SQLite e de testes do Node.js, a biblioteca \texttt{ws} no ensaio e o \href{https://github.com/synaps-xx/tac-m2-modelo-latex}{modelo de relatório da UC}.
+
+O Codex apoiou a implementação, a execução dos testes e a redação da nota. Uma sugestão incorporada foi validar o voto no servidor, mesmo que a interface já bloqueie um segundo envio. O T02 verifica essa escolha diretamente pela API. A comparação de tráfego ficou limitada aos bytes de JSON efetivamente contados pelo programa.
+\end{document}

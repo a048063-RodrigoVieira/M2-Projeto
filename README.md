@@ -8,13 +8,13 @@ Aplicação web para organizar julgamentos informais entre amigos, desenvolvida 
 
 ## Estado do projeto
 
-**Semana 1 implementada:** existe uma aplicação local com criação de salas, entrada por código, acusação, defesa, votação e veredicto, sincronizada por polling HTTP a cada segundo. Inclui testes de integração e evidências da demonstração em três separadores.
+**MVP local:** existe uma aplicação local com criação de salas, entrada por código, acusação, defesa, votação e veredicto, sincronizada por polling HTTP a cada segundo. Inclui testes de integração e evidências da demonstração em três separadores.
 
-A comparação experimental com WebSockets, os ensaios de desempenho e a nota técnica em LaTeX continuam por fazer. Esta é uma versão de demonstração local, não uma aplicação publicada em produção.
+A [nota técnica](relatorio/main.tex) documenta a decisão. Para gerar o PDF, executar tectonic relatorio/main.tex.
 
 ## Instalação e execução
 
-Pré-requisito: **Node.js 22.13 ou superior**, com suporte a `node:sqlite`. Ambiente efetivamente testado: **Node.js 25.3.0 em Windows**. Algumas versões do Node apresentam um aviso de funcionalidade experimental para SQLite; o aviso não impede a execução. Não há dependências npm externas nem APIs pagas.
+Pré-requisito: **Node.js 22.13 ou superior**, com suporte a `node:sqlite`. Ambiente efetivamente testado: **Node.js 25.3.0 em Windows**. Algumas versões do Node apresentam um aviso de funcionalidade experimental para SQLite; o aviso não impede a execução. Só o ensaio de rede requer uma dependência externa (ws).
 
 ```sh
 git clone https://github.com/a048063-RodrigoVieira/M2-Projeto.git
@@ -103,34 +103,25 @@ Os votos ficarão ocultos dos restantes participantes. O servidor terá de assoc
 
 Ficam fora do âmbito videochamadas, pagamentos, publicação pública de casos, decisões geradas por IA e contas permanentes de utilizador. A prevenção de votos duplicados será por identidade de sessão, sem verificação da identidade real da pessoa.
 
-## Decisão técnica a estudar
+## Decisão técnica e ensaio de rede
 
-Comparar duas abordagens para atualizar o estado do julgamento nos navegadores:
+Executar npm ci e depois node scripts/rede.js. A [execução registada](evidencias/rede.json) compara dois clientes em localhost durante 13 segundos e oito alterações de estado sintético.
 
-| Abordagem | Funcionamento previsto | Compromisso a avaliar |
-| --- | --- | --- |
-| Polling HTTP | Cada navegador consulta periodicamente o servidor para obter o estado atual. | Simplicidade de implementação, atraso das atualizações e pedidos sem alterações. |
-| WebSockets | Uma ligação persistente permite ao servidor enviar atualizações quando o estado muda. | Rapidez das atualizações, gestão das ligações e recuperação após desconexão. |
+| Transporte | Atraso médio | Mensagens recebidas | Bytes JSON |
+|---|---:|---:|---:|
+| Polling HTTP (1 s) | 518,89 ms | 14 | 7574 |
+| WebSocket | 0,53 ms | 8 | 4328 |
 
-As duas versões deverão usar as mesmas regras de sessão e votação. Os votos serão confirmados pelo servidor e o resultado final será calculado a partir dos votos aceites, independentemente do mecanismo de atualização.
-
-### Critérios e validação planeados
-
-- **Atraso de atualização:** tempo entre uma mudança aceite pelo servidor e a sua apresentação nos outros clientes.
-- **Tráfego de rede:** número de mensagens/pedidos e volume de dados durante sessões equivalentes.
-- **Recuperação:** tempo até um participante voltar a ver o estado correto depois de recuperar a ligação.
-- **Correção:** todos os participantes apresentam o mesmo resultado; pedidos repetidos não originam votos duplicados; votos tardios são rejeitados.
-
-Serão realizados ensaios repetidos com o mesmo guião de ações, diferentes números de participantes e interrupções de ligação simuladas. O intervalo de polling e as condições de cada ensaio serão registados para tornar a comparação reproduzível. Os resultados serão limitados ao ambiente e à carga efetivamente testados.
+O atraso mede a receção pelo programa, sem renderização. A contagem exclui cabeçalhos e pedidos. WebSocket foi mais rápido e evitou seis mensagens repetidas. Mantém-se o polling no jogo pela simplicidade da recuperação do estado na consulta seguinte. O ensaio isolado não simula carga nem perdas de rede.
 
 ## Tecnologias utilizadas
 
 - **Interface:** HTML, CSS e JavaScript.
-- **Servidor:** Node.js, com comunicação HTTP e polling. WebSockets ainda não implementados.
+- **Servidor:** Node.js, com comunicação HTTP e polling. WebSocket apenas no ensaio.
 - **Persistência:** SQLite para salas, participantes e votos.
 - **Ambiente inicial:** execução local e vários navegadores ou janelas para simular participantes.
 
-São utilizados os módulos nativos `node:http`, `node:sqlite` e `node:test`. O código da aplicação não depende de frameworks externos. A fase seguinte avaliará WebSockets e o eventual fallback para polling.
+São utilizados os módulos nativos `node:http`, `node:sqlite` e `node:test`. O código da aplicação não depende de frameworks externos.
 
 ## Progresso da semana 1
 
@@ -142,7 +133,7 @@ São utilizados os módulos nativos `node:http`, `node:sqlite` e `node:test`. O 
 - [x] Verificar o percurso em três separadores e guardar capturas.
 - [x] Executar testes reproduzíveis e guardar os resultados.
 
-Próximas etapas: ensaio com WebSockets, comparação experimental de atraso/tráfego, alargamento dos testes de falha e elaboração da nota técnica de 2–3 páginas em LaTeX.
+
 
 ## Evidências e portfólio
 
@@ -163,4 +154,4 @@ A filtragem do estado enviado a cada cliente, omitindo tokens e os votos dos out
 - O encerramento pode ocorrer com votos em falta, desde que haja pelo menos um; a interface avisa e o resultado mostra o total efetivo.
 - A recuperação após consultas falhadas está implementada, mas falhas reais de rede no navegador ainda não foram ensaiadas. O teste de reinício cobre uma sala em preparação.
 - A reserva dos votos é perante os outros participantes, não perante quem administra a base de dados.
-- Sem comparação experimental com WebSockets, testes de carga, relatório final ou defesa concluídos.
+- Sem testes de carga nem implantação pública.
